@@ -1,0 +1,11 @@
+# video clips (reference, raw footage, edits) are not part of the project
+*.mp4
+*.mov
+*.m4v
+*.mkv
+raw_video*
+edit/
+.DS_Store
+__pycache__/
+*.pyc
+*.part
