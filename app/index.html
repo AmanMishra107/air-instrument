@@ -2,125 +2,868 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Air Guitar</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23000%27/%3E%3Cpath d=%27M5 22 27 10%27 stroke=%27%23ff9df0%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Air Instrument</title>
+<meta name="author" content="Aman Mishra">
+<meta name="copyright" content="© 2026 Aman Mishra">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop stop-color=%27%23ff7be8%27/%3E%3Cstop offset=%271%27 stop-color=%27%237be8ff%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23090910%27/%3E%3Cpath d=%27M5 21Q16 10 27 11%27 stroke=%27url(%23g)%27 stroke-width=%273.2%27 stroke-linecap=%27round%27 fill=%27none%27/%3E%3Ccircle cx=%277%27 cy=%2720%27 r=%272%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2725%27 cy=%2711%27 r=%272.2%27 fill=%27%23ffd166%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05050a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-  :root { --ink:#f5f7ff; --dim:rgba(245,247,255,.55); }
-  html,body { margin:0; height:100%; background:#000; overflow:hidden; color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",sans-serif; }
-  #stage { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
-  canvas { display:block; background:#000; }
-  video { display:none; }
+  :root {
+    --ink: #f6f7ff;
+    --dim: rgba(246,247,255,.60);
+    --faint: rgba(246,247,255,.36);
+    --bg: #05050a;
+    --glass: rgba(11,12,22,.66);
+    --glass-strong: rgba(13,14,26,.88);
+    --stroke: rgba(255,255,255,.12);
+    --stroke-hi: rgba(255,255,255,.24);
+    --pink: #ff7be8;
+    --cyan: #7be8ff;
+    --amber: #ffd166;
+    --mint: #7dffb3;
+    --violet: #b39bff;
+    --red: #ff5d6c;
+    --radius: 18px;
+    --shadow: 0 14px 42px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; height: 100dvh; background: var(--bg); overflow: hidden; color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+  }
+  input, textarea, select { -webkit-user-select: auto; user-select: auto; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); transition: box-shadow .25s; }
+  #stage.screen-locked { box-shadow: inset 0 0 0 3px rgba(255,209,102,.55), inset 0 0 46px rgba(255,209,102,.12); }
+  canvas { display: block; background: var(--bg); touch-action: none; }
+  video { display: none; }
 
-  .pill { background:rgba(0,0,0,.45); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:7px 14px; font-size:13px; letter-spacing:.02em; }
-  #hud { position:fixed; top:14px; left:14px; display:flex; gap:8px; align-items:center; pointer-events:none; transition:opacity .3s; }
-  #hud b { font-weight:700; letter-spacing:.12em; }
-  #rec { position:fixed; top:14px; right:14px; display:none; align-items:center; gap:8px; pointer-events:none; }
-  #rec .dot { width:10px; height:10px; border-radius:50%; background:#ff3b3b; box-shadow:0 0 12px #ff3b3b; animation:blink 1s infinite; }
-  @keyframes blink { 50% { opacity:.25; } }
-  #hint { position:fixed; top:64px; left:50%; transform:translateX(-50%); max-width:86vw; text-align:center; font-size:17px; font-weight:600; padding:10px 20px;
-    border-radius:18px; background:rgba(0,0,0,.62); opacity:0; transition:opacity .35s; pointer-events:none; }
-  #bar { position:fixed; bottom:14px; left:14px; display:flex; flex-wrap:wrap; gap:6px; max-width:calc(100vw - 28px); transition:opacity .3s; }
-  #bar button, #bar select { font:600 13px -apple-system,BlinkMacSystemFont,sans-serif; color:var(--ink); background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.2);
-    border-radius:999px; padding:8px 14px; cursor:pointer; max-width:200px; }
-  #bar button:hover, #bar select:hover { background:rgba(60,60,70,.8); }
-  #bar button:focus-visible, #bar select:focus-visible, #start button:focus-visible { outline:2px solid #9ff3ff; outline-offset:2px; }
-  #bar .rec { color:#ff8d8d; }
-  .idle #bar, #bar.off { opacity:0; pointer-events:none; }
-  .idle { cursor:none; }
-  #titleBox { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); z-index:5; }
-  #titleBox div { background:#15151b; border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:18px; width:340px; display:flex; flex-direction:column; gap:10px; }
-  #titleBox label { font-size:14px; color:var(--dim); }
-  #titleBox textarea { font:700 18px -apple-system,sans-serif; color:#000; background:#fff; border:0; border-radius:10px; padding:10px; resize:none; }
-  #titleBox button { align-self:flex-end; font:600 14px -apple-system,sans-serif; border:0; border-radius:999px; padding:9px 20px; cursor:pointer; }
-  #toast { position:fixed; top:122px; max-width:86vw; text-align:center; border-radius:18px; left:50%; transform:translateX(-50%); opacity:0; transition:opacity .25s; pointer-events:none; font-size:15px; }
-  #count { position:fixed; inset:0; display:none; align-items:center; justify-content:center; font-size:180px; font-weight:800;
-    text-shadow:0 0 40px rgba(255,255,255,.6); pointer-events:none; }
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border: 1px solid var(--stroke);
+    box-shadow: var(--shadow);
+  }
+  .pill {
+    background: var(--glass);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border: 1px solid var(--stroke);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 12.5px;
+    letter-spacing: .01em;
+    box-shadow: 0 10px 30px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.07);
+  }
 
-  #help { position:fixed; right:14px; top:14px; background:rgba(0,0,0,.82); width:330px; display:none; border-radius:16px; padding:16px 18px; font-size:13px; line-height:1.55; }
-  #help h3 { margin:0 0 8px; font-size:13px; letter-spacing:.14em; color:var(--dim); font-weight:600; }
-  #help table { width:100%; border-collapse:collapse; }
-  #help td { padding:2px 0; vertical-align:top; }
-  #help td:first-child { width:86px; }
-  kbd { display:inline-block; min-width:18px; text-align:center; padding:1px 6px; border-radius:6px; background:rgba(255,255,255,.12);
-    border:1px solid rgba(255,255,255,.18); font:600 12px ui-monospace,Menlo,monospace; }
+  /* Tier 1: Top HUD */
+  #hud {
+    position: fixed; top: 12px; left: 12px; z-index: 5;
+    display: flex; gap: 7px; align-items: center; flex-wrap: nowrap;
+    padding: 6px 12px 6px 10px; max-width: calc(100vw - 24px);
+    overflow: hidden; pointer-events: none; transition: opacity .3s;
+  }
+  #hud .brand { display: flex; align-items: center; gap: 8px; font-weight: 850; letter-spacing: .12em; font-size: 11.5px; white-space: nowrap; }
+  #hud .brand svg { width: 19px; height: 19px; display: block; flex-shrink: 0; }
+  #hud .sep { width: 1px; height: 14px; background: rgba(255,255,255,.15); flex-shrink: 0; }
+  #hud .chip {
+    font-size: 11.5px; font-weight: 600; color: rgba(246,247,255,.9);
+    padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.07);
+    white-space: nowrap;
+  }
+  #hud .chip.locked { color: #1f1400; background: var(--amber); font-weight: 700; }
+  #hud .chip.unlocked { color: var(--mint); background: rgba(125,255,179,.12); }
+  #hud .chip.sargam { color: #ffd9fb; background: rgba(255,123,232,.16); }
+  #hud .chip.fps { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; color: var(--dim); background: transparent; padding: 2px 3px; }
+  #beatDot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.18); transition: transform .08s, background .08s, box-shadow .08s; flex-shrink: 0; }
+  #beatDot.hit { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); transform: scale(1.45); }
+  #beatDot.accent { background: var(--amber); box-shadow: 0 0 14px var(--amber); transform: scale(1.6); }
 
-  #start { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center;
-    background:#08080b; z-index:10; }
-  #start h1 { font-size:64px; margin:0; letter-spacing:.02em; font-weight:800; }
-  #start svg { width:min(520px,80vw); margin:6px 0 0; overflow:visible; }
-  #start p { color:var(--dim); max-width:560px; font-size:16px; line-height:1.6; margin:18px 24px 28px; }
-  #start button { font:600 16px inherit; font-family:inherit; color:#0b0b12; background:#f5f7ff; border:0; border-radius:999px; padding:14px 30px; cursor:pointer; }
-  #start button:hover { background:#fff; box-shadow:0 0 30px rgba(255,255,255,.35); }
-  #start .row { display:flex; gap:12px; align-items:center; }
-  #start a { color:var(--dim); font-size:14px; }
-  #status { margin-top:22px; color:#ffd88a; font-size:15px; line-height:1.5; min-height:46px; max-width:560px; padding:0 24px; }
-  #start .tip { margin-top:8px; font-size:12px; color:rgba(245,247,255,.38); }
+  /* Right Status Pills */
+  #screenLockPill {
+    position: fixed; top: 12px; right: 12px; z-index: 6;
+    display: none; align-items: center; gap: 8px; padding: 5px 7px 5px 12px;
+    background: rgba(34,24,4,.86); border-color: rgba(255,209,102,.65); color: #ffe6a8;
+    font-size: 12px; font-weight: 700;
+  }
+  #screenLockPill.open { display: flex; }
+  #screenLockPill button {
+    border: 0; border-radius: 999px; padding: 4px 10px;
+    background: var(--amber); color: #241600; font: 700 11px inherit; font-family: inherit; cursor: pointer;
+  }
+  #rec {
+    position: fixed; top: 12px; right: 12px; display: none; align-items: center; gap: 8px;
+    pointer-events: none; z-index: 5; border-color: rgba(255,93,108,.5);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 700;
+  }
+  #rec.shifted { top: 54px; }
+  #rec .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 12px var(--red); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  /* Tier 2: Contextual Mode Strips (top-center, never overlapping strings or piano keys) */
+  .mode-bar {
+    position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: 5px; padding: 5px 8px;
+    border-radius: 999px; z-index: 4; max-width: calc(100vw - 24px);
+    overflow-x: auto; scrollbar-width: none; transition: opacity .26s, transform .26s;
+  }
+  .mode-bar::-webkit-scrollbar { display: none; }
+  .mode-bar.open { display: flex; }
+  .mode-bar .mb-label { font: 700 11px ui-monospace, "SF Mono", Menlo, monospace; color: var(--cyan); padding: 0 5px; white-space: nowrap; flex-shrink: 0; }
+  .mode-bar .mb-div { width: 1px; height: 17px; background: rgba(255,255,255,.14); margin: 0 2px; flex-shrink: 0; }
+  .mode-bar button, .mode-bar select {
+    height: 28px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06);
+    color: var(--ink); font: 600 11.8px inherit; font-family: inherit; cursor: pointer;
+    white-space: nowrap; transition: background .15s, border-color .15s, color .15s, transform .08s; flex-shrink: 0;
+  }
+  .mode-bar select {
+    appearance: none; -webkit-appearance: none; padding: 0 22px 0 10px;
+    background-image: linear-gradient(45deg, transparent 50%, rgba(255,255,255,.65) 50%),
+                      linear-gradient(135deg, rgba(255,255,255,.65) 50%, transparent 50%);
+    background-position: calc(100% - 12px) 12px, calc(100% - 7px) 12px;
+    background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+  }
+  .mode-bar select option { background: #141522; color: #f6f7ff; }
+  .mode-bar button:hover, .mode-bar select:hover { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.22); }
+  .mode-bar button:active { transform: scale(.96); }
+  .mode-bar button.primary { background: linear-gradient(135deg, rgba(255,123,232,.32), rgba(123,232,255,.28)); border-color: rgba(255,180,245,.52); color: #fff; }
+  .mode-bar button.active { background: rgba(123,232,255,.22); border-color: rgba(123,232,255,.52); color: #e2fbff; }
+  .mode-bar button.sust { background: rgba(255,209,102,.22); border-color: rgba(255,209,102,.55); color: #ffe5a3; }
+  .mode-bar button.loop-rec { background: rgba(255,93,108,.3); border-color: rgba(255,93,108,.7); color: #ffd4d8; animation: pulseRed 1.2s infinite; }
+  @keyframes pulseRed { 50% { box-shadow: 0 0 14px rgba(255,93,108,.55); } }
+  .idle .mode-bar, .mode-bar.off { opacity: 0; pointer-events: none; }
+
+  #hint {
+    position: fixed; top: 108px; left: 50%; transform: translateX(-50%);
+    max-width: min(86vw, 650px); text-align: center;
+    font-size: 13.5px; font-weight: 600; padding: 8px 17px;
+    border-radius: 999px; background: rgba(11,12,22,.82);
+    border-color: rgba(123,232,255,.28); color: #eef8ff;
+    opacity: 0; transition: opacity .28s; pointer-events: none; z-index: 4;
+  }
+  #toast {
+    position: fixed; top: 152px; left: 50%; transform: translateX(-50%) translateY(-4px);
+    max-width: min(86vw, 560px); text-align: center;
+    border-radius: 999px; padding: 7px 17px; font-size: 13px; font-weight: 600;
+    opacity: 0; transition: opacity .22s, transform .22s; pointer-events: none; z-index: 7;
+    background: var(--glass-strong);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.lock { border-color: rgba(255,209,102,.52); color: #ffe7a8; }
+  #toast.warn { border-color: rgba(255,93,108,.48); color: #ffc2c8; }
+  #toast.good { border-color: rgba(125,255,179,.42); color: #ccffe0; }
+
+  #count {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    font-size: 190px; font-weight: 850; pointer-events: none; z-index: 9;
+    text-shadow: 0 0 60px rgba(255,123,232,.55), 0 0 120px rgba(123,232,255,.35);
+  }
+
+  /* Tier 3: Floating Studio Dock */
+  #barWrap {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    max-width: calc(100vw - 20px); z-index: 5;
+    transition: opacity .28s, transform .28s;
+  }
+  #bar {
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 3px;
+    padding: 5px 7px; border-radius: 18px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  #bar::-webkit-scrollbar { display: none; }
+  #bar .grp { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  #bar .div { width: 1px; height: 22px; background: rgba(255,255,255,.12); margin: 0 3px; flex-shrink: 0; }
+  #bar button, #bar select {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 33px; padding: 0 10px; border-radius: 11px;
+    border: 1px solid transparent; background: rgba(255,255,255,.04);
+    color: var(--ink); font: 600 12px inherit; font-family: inherit;
+    cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, transform .08s, color .15s;
+  }
+  #bar select {
+    appearance: none; -webkit-appearance: none; padding: 0 23px 0 9px; max-width: 158px;
+    background-image: linear-gradient(45deg, transparent 50%, rgba(255,255,255,.6) 50%),
+                      linear-gradient(135deg, rgba(255,255,255,.6) 50%, transparent 50%);
+    background-position: calc(100% - 13px) 14px, calc(100% - 8px) 14px;
+    background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+  }
+  #bar select option { background: #141522; color: #f6f7ff; }
+  #bar button svg { width: 14.5px; height: 14.5px; flex-shrink: 0; opacity: .92; }
+  #bar button:hover, #bar select:hover { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.18); }
+  #bar button:active { transform: scale(.96); }
+  #bar button:focus-visible, #bar select:focus-visible, #start button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  #bar button.active { background: rgba(123,232,255,.18); border-color: rgba(123,232,255,.46); color: #e2fbff; }
+  #bar button.lock-on { background: rgba(255,209,102,.2); border-color: rgba(255,209,102,.55); color: #ffe399; }
+  #bar button.rec { color: #ffadb5; background: rgba(255,93,108,.13); border-color: rgba(255,93,108,.3); }
+  #bar button.rec:hover { background: rgba(255,93,108,.25); }
+  #bar button.rec.recording { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 0 18px rgba(255,93,108,.55); }
+  #bar button .badge {
+    min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px;
+    background: rgba(255,255,255,.15); font-size: 10.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  #bar button.lock-on .badge { background: rgba(255,209,102,.32); color: #fff3d1; }
+  @media (max-width: 1180px) { #bar button .lbl-sm { display: none; } #bar button { padding: 0 8px; } }
+  .idle #barWrap, #barWrap.off { opacity: 0; transform: translateX(-50%) translateY(10px); pointer-events: none; }
+  .idle { cursor: none; }
+
+  /* Studio Drawer (Strings, Instruments, Sargam, Drone, Loop, Mixer) */
+  #stringsPanel {
+    position: fixed; left: 12px; top: 58px; bottom: 64px; width: 312px; max-width: calc(100vw - 24px);
+    display: none; flex-direction: column; border-radius: var(--radius); overflow: hidden; z-index: 6;
+    background: rgba(11,12,22,.84);
+  }
+  #stringsPanel.open { display: flex; }
+  .sp-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,.1);
+  }
+  .sp-title { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .15em; color: rgba(246,247,255,.9); }
+  .sp-count { padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.12); font-size: 11px; letter-spacing: 0; }
+  .sp-close {
+    width: 26px; height: 26px; border-radius: 8px; border: 0; background: rgba(255,255,255,.07);
+    color: var(--dim); cursor: pointer; font-size: 16px; line-height: 1;
+  }
+  .sp-close:hover { background: rgba(255,255,255,.16); color: #fff; }
+  .sp-scroll { flex: 1; overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .sp-sec { display: flex; flex-direction: column; gap: 7px; padding-bottom: 11px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .sp-sec:last-child { border-bottom: 0; padding-bottom: 0; }
+  .sp-label { font-size: 10px; font-weight: 800; letter-spacing: .14em; color: var(--cyan); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  .sp-row { display: flex; align-items: center; gap: 6px; }
+  .sp-btn {
+    flex: 1; height: 30px; border-radius: 9px; border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.06); color: var(--ink); font: 600 11.5px inherit; font-family: inherit;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    transition: background .15s, border-color .15s; white-space: nowrap;
+  }
+  .sp-btn:hover { background: rgba(255,255,255,.14); }
+  .sp-btn.primary { background: linear-gradient(135deg, rgba(255,123,232,.28), rgba(123,232,255,.24)); border-color: rgba(255,180,245,.48); color: #fff; }
+  .sp-btn.active { background: rgba(123,232,255,.2); border-color: rgba(123,232,255,.48); color: #e2fbff; }
+  .sp-btn.lock-on { background: rgba(255,209,102,.2); border-color: rgba(255,209,102,.52); color: #ffe399; }
+
+  .inst-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .inst-grid button {
+    height: 29px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1);
+    background: rgba(255,255,255,.05); color: rgba(246,247,255,.86);
+    font: 600 11px inherit; font-family: inherit; cursor: pointer;
+    padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .inst-grid button:hover { background: rgba(255,255,255,.13); }
+  .inst-grid button.sel { background: rgba(255,123,232,.24); border-color: rgba(255,123,232,.6); color: #fff; }
+
+  .chords { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .chords button {
+    height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.06); color: var(--ink); font: 700 11.5px inherit; font-family: inherit; cursor: pointer;
+  }
+  .chords button:hover { background: rgba(255,123,232,.22); border-color: rgba(255,123,232,.52); }
+
+  .switch-label { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: rgba(246,247,255,.86); cursor: pointer; gap: 8px; }
+  .switch-label small { display: block; color: var(--dim); font-size: 10.5px; }
+  .toggle {
+    position: relative; width: 36px; height: 20px; border-radius: 999px; flex-shrink: 0;
+    background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.16);
+    cursor: pointer; transition: background .18s, border-color .18s; padding: 0;
+  }
+  .toggle::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: #fff; transition: transform .18s;
+  }
+  .toggle[aria-checked="true"] { background: rgba(255,209,102,.88); border-color: var(--amber); }
+  .toggle[aria-checked="true"]::after { transform: translateX(16px); background: #261800; }
+
+  .slider-row { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); }
+  .slider-row span:first-child { width: 52px; }
+  .slider-row input[type="range"] { flex: 1; accent-color: var(--cyan); cursor: pointer; height: 4px; }
+  .slider-row output { width: 42px; text-align: right; font-family: ui-monospace, monospace; color: var(--ink); font-size: 11px; }
+
+  .sp-list { display: flex; flex-direction: column; gap: 5px; max-height: 280px; overflow-y: auto; }
+  .sp-empty { padding: 14px 10px; text-align: center; font-size: 12px; line-height: 1.5; color: var(--dim); }
+  .s-item {
+    display: flex; align-items: center; gap: 7px; padding: 6px 8px;
+    border-radius: 11px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.07);
+  }
+  .s-item.locked { border-color: rgba(255,209,102,.32); background: rgba(255,209,102,.06); }
+  .s-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 10px currentColor; }
+  .s-meta { flex: 1; min-width: 0; }
+  .s-note { font: 800 12.5px ui-monospace, "SF Mono", Menlo, monospace; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .s-sub { font-size: 10.5px; color: var(--dim); font-family: ui-monospace, monospace; }
+  .s-act {
+    width: 26px; height: 26px; border-radius: 7px; border: 1px solid transparent;
+    background: rgba(255,255,255,.06); color: var(--ink); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .s-act svg { width: 13px; height: 13px; }
+  .s-act:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+  .s-act.is-locked { background: rgba(255,209,102,.24); border-color: rgba(255,209,102,.52); color: #ffe399; }
+  .s-act:disabled { opacity: .28; cursor: not-allowed; }
+
+  /* Title Dialog */
+  #titleBox { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.62); backdrop-filter: blur(8px); z-index: 9; }
+  #titleBox .card {
+    background: #121322; border: 1px solid rgba(255,255,255,.16); border-radius: 18px;
+    padding: 20px; width: min(360px, 90vw); display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.62);
+  }
+  #titleBox label { font-size: 13px; color: var(--dim); line-height: 1.4; }
+  #titleBox textarea { font: 700 18px inherit; font-family: inherit; color: #0b0c14; background: #fff; border: 0; border-radius: 12px; padding: 12px; resize: none; }
+  #titleBox .btns { display: flex; justify-content: flex-end; gap: 8px; }
+  #titleBox button { font: 600 13px inherit; font-family: inherit; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; }
+  #titleCancel { background: rgba(255,255,255,.1); color: var(--ink); }
+  #titleOk { background: var(--ink); color: #0b0c14; }
+
+  /* Help Modal */
+  #help {
+    position: fixed; right: 12px; top: 58px; width: min(390px, calc(100vw - 24px));
+    max-height: calc(100vh - 130px); overflow-y: auto; display: none;
+    border-radius: var(--radius); padding: 16px 18px; font-size: 12.2px; line-height: 1.5; z-index: 7;
+    background: rgba(11,12,22,.92);
+  }
+  #help.open { display: block; }
+  #help h3 { margin: 12px 0 5px; font-size: 10.5px; letter-spacing: .16em; color: var(--cyan); font-weight: 800; }
+  #help h3:first-child { margin-top: 0; }
+  #help table { width: 100%; border-collapse: collapse; }
+  #help td { padding: 2.5px 0; vertical-align: top; color: rgba(246,247,255,.86); }
+  #help td:first-child { width: 112px; color: #fff; font-weight: 600; }
+  kbd {
+    display: inline-block; min-width: 19px; text-align: center; padding: 1px 5px; border-radius: 6px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+    font: 700 11px ui-monospace, "SF Mono", Menlo, monospace; color: #fff;
+  }
+
+  /* Start Screen */
+  #start {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; text-align: center; z-index: 10; padding: 24px;
+    background:
+      radial-gradient(58% 48% at 22% 18%, rgba(255,123,232,.20), transparent 65%),
+      radial-gradient(52% 44% at 78% 76%, rgba(123,232,255,.18), transparent 65%),
+      radial-gradient(46% 38% at 50% 48%, rgba(255,209,102,.09), transparent 72%),
+      #05050b;
+  }
+  #start .eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 13px; border-radius: 999px; margin-bottom: 14px;
+    font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--cyan); background: rgba(123,232,255,.08); border: 1px solid rgba(123,232,255,.24);
+  }
+  #start h1 {
+    font-size: clamp(44px, 8vw, 76px); margin: 0; letter-spacing: -.03em; font-weight: 850; line-height: 1.02;
+    background: linear-gradient(120deg, #fff 12%, #ffd4f8 48%, #9df0ff 82%, #ffe39a 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #start svg.hero-wave { width: min(560px, 86vw); margin: 12px 0 4px; overflow: visible; }
+  #start svg.hero-wave .glow { animation: shimmer 3.4s ease-in-out infinite; }
+  @keyframes shimmer {
+    0%, 100% { filter: drop-shadow(0 0 8px rgba(255,123,232,.55)); }
+    50% { filter: drop-shadow(0 0 18px rgba(123,232,255,.78)); }
+  }
+  #start p.lead { color: rgba(246,247,255,.74); max-width: 600px; font-size: 16px; line-height: 1.6; margin: 10px 0 22px; }
+  #start .features { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin-bottom: 24px; max-width: 680px; }
+  #start .feat {
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    color: rgba(246,247,255,.88); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.11);
+  }
+  #start .feat.gold { color: #ffe49c; border-color: rgba(255,209,102,.34); background: rgba(255,209,102,.08); }
+  #start .feat.pink { color: #ffd4f8; border-color: rgba(255,123,232,.34); background: rgba(255,123,232,.09); }
+  #start .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  #go {
+    font: 700 15px inherit; font-family: inherit; color: #090912;
+    background: linear-gradient(135deg, #ffffff 0%, #def7ff 100%);
+    border: 0; border-radius: 999px; padding: 13px 30px; cursor: pointer;
+    box-shadow: 0 10px 34px rgba(123,232,255,.3); transition: transform .15s, box-shadow .2s;
+  }
+  #go:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 40px rgba(255,123,232,.36), 0 0 26px rgba(123,232,255,.42); }
+  #go:disabled { opacity: .6; cursor: wait; }
+  #goSargam {
+    font: 700 14px inherit; font-family: inherit; color: #fff;
+    background: linear-gradient(135deg, rgba(255,123,232,.26), rgba(123,232,255,.22));
+    border: 1px solid rgba(255,190,248,.48); border-radius: 999px; padding: 12px 22px; cursor: pointer;
+    transition: transform .15s, background .15s;
+  }
+  #goSargam:hover { transform: translateY(-1px); background: linear-gradient(135deg, rgba(255,123,232,.38), rgba(123,232,255,.32)); }
+  #start a.demo-btn {
+    padding: 12px 20px; border-radius: 999px; text-decoration: none;
+    color: var(--ink); font-size: 14px; font-weight: 600;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+  }
+  #start a.demo-btn:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }
+  #start .steps { margin-top: 26px; display: flex; gap: 9px; flex-wrap: wrap; justify-content: center; max-width: 720px; }
+  #start .step {
+    display: flex; align-items: center; gap: 7px; padding: 8px 12px;
+    border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+    font-size: 12px; color: var(--dim);
+  }
+  #start .step b {
+    width: 19px; height: 19px; border-radius: 50%; background: rgba(255,255,255,.13);
+    color: #fff; font-size: 10.5px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  #status { margin-top: 16px; color: var(--amber); font-size: 13.5px; line-height: 1.5; min-height: 22px; max-width: 560px; }
+  #start .tip { margin-top: 6px; font-size: 11.5px; color: var(--faint); }
+
+  /* Subtle drag handle inside Studio drawer (visible on mobile bottom-sheet) */
+  .sp-grab { display: none; width: 42px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.25); margin: 8px auto 0; flex-shrink: 0; }
+
+  /* ---------------- Tablet Responsive (<= 1024px) ---------------- */
+  @media (max-width: 1024px) {
+    #hud { top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 10px); max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none; }
+    #hud::-webkit-scrollbar { display: none; }
+    .mode-bar { top: calc(env(safe-area-inset-top, 0px) + 56px); max-width: calc(100vw - 20px); -webkit-overflow-scrolling: touch; }
+    .mode-bar button, .mode-bar select { height: 34px; padding: 0 12px; font-size: 12.5px; }
+    #barWrap { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); max-width: calc(100vw - 16px); }
+    #bar { padding: 6px 8px; gap: 4px; -webkit-overflow-scrolling: touch; }
+    #bar button, #bar select { height: 38px; padding: 0 11px; font-size: 12.5px; }
+    #stringsPanel {
+      left: calc(env(safe-area-inset-left, 0px) + 10px);
+      top: calc(env(safe-area-inset-top, 0px) + 58px);
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 66px);
+      width: min(340px, calc(100vw - 20px));
+    }
+    #help { right: 10px; top: calc(env(safe-area-inset-top, 0px) + 58px); max-height: calc(100dvh - 134px); }
+    #hint { top: calc(env(safe-area-inset-top, 0px) + 106px); font-size: 13px; }
+    #toast { top: calc(env(safe-area-inset-top, 0px) + 150px); }
+  }
+
+  /* ---------------- Mobile Phone Responsive (<= 720px) ---------------- */
+  @media (max-width: 720px) {
+    #hud {
+      top: calc(env(safe-area-inset-top, 0px) + 8px);
+      left: 8px; right: 8px; max-width: none;
+      padding: 5px 10px; gap: 5px;
+    }
+    #hud .chip.fps, #hud .chip#hudMode { display: none; }
+    #hud .chip { font-size: 11px; padding: 2px 7px; }
+    .mode-bar {
+      top: calc(env(safe-area-inset-top, 0px) + 50px);
+      left: 8px; right: 8px; transform: none; max-width: none;
+      padding: 5px 7px; gap: 5px; border-radius: 14px;
+    }
+    .mode-bar button, .mode-bar select { height: 34px; padding: 0 10px; font-size: 12px; }
+    #screenLockPill {
+      top: calc(env(safe-area-inset-top, 0px) + 98px);
+      right: 8px; font-size: 11.5px;
+    }
+    #rec {
+      top: calc(env(safe-area-inset-top, 0px) + 98px);
+      right: 8px; font-size: 11.5px; padding: 5px 10px;
+    }
+    #rec.shifted { top: calc(env(safe-area-inset-top, 0px) + 136px); }
+    #hint {
+      top: calc(env(safe-area-inset-top, 0px) + 100px);
+      font-size: 12px; padding: 7px 13px; max-width: calc(100vw - 20px);
+    }
+    #toast {
+      top: calc(env(safe-area-inset-top, 0px) + 144px);
+      font-size: 12px; padding: 7px 13px; max-width: calc(100vw - 20px);
+    }
+    #barWrap {
+      left: 8px; right: 8px; transform: none; max-width: none;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    }
+    .idle #barWrap, #barWrap.off { transform: translateY(10px); }
+    #bar { border-radius: 16px; padding: 5px 6px; gap: 3px; }
+    #bar button, #bar select { height: 40px; padding: 0 10px; font-size: 12px; border-radius: 10px; }
+    #bar button .lbl-sm { display: none; }
+    #bar select { max-width: 128px; }
+    /* Studio Drawer becomes a native bottom sheet on mobile */
+    #stringsPanel {
+      left: 0; right: 0; top: auto; bottom: 0;
+      width: 100%; max-width: none; max-height: 76dvh;
+      border-radius: 22px 22px 0 0;
+      border-bottom: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .sp-grab { display: block; }
+    .sp-btn, .inst-grid button, .chords button { min-height: 36px; font-size: 12px; }
+    .s-act { width: 34px; height: 34px; }
+    .inst-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #help {
+      left: 8px; right: 8px; width: auto;
+      top: calc(env(safe-area-inset-top, 0px) + 54px);
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 64px);
+      max-height: none;
+    }
+    #count { font-size: 128px; }
+    /* Start Screen mobile layout */
+    #start {
+      justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: calc(env(safe-area-inset-top, 0px) + 32px) 18px calc(env(safe-area-inset-bottom, 0px) + 28px);
+    }
+    #start h1 { font-size: clamp(36px, 11vw, 54px); }
+    #start p.lead { font-size: 14.5px; margin: 8px 0 16px; }
+    #start .features { margin-bottom: 18px; gap: 6px; }
+    #start .feat { font-size: 11px; padding: 5px 10px; }
+    #start .steps { margin-top: 18px; gap: 6px; }
+    #start .step { font-size: 11.5px; padding: 7px 10px; width: 100%; justify-content: flex-start; }
+  }
+
+  @media (max-width: 480px) {
+    #hud .brand-txt { display: none; }
+    #start .row { width: 100%; flex-direction: column; }
+    #go, #goSargam, #start a.demo-btn { width: 100%; text-align: center; }
+  }
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="c"></canvas></div>
 <video id="v" playsinline muted></video>
 
-<div id="hud" class="pill"><b>AIR GUITAR</b><span id="hudInfo"></span></div>
+<!-- Tier 1: Top HUD -->
+<div id="hud" class="pill">
+  <span class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="url(#hg)" stroke-width="2.6" stroke-linecap="round">
+      <defs><linearGradient id="hg" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#ff7be8"/><stop offset=".55" stop-color="#7be8ff"/><stop offset="1" stop-color="#ffd166"/></linearGradient></defs>
+      <path d="M2 16Q12 6 22 9"/><circle cx="3" cy="15.5" r="1.5" fill="#fff" stroke="none"/><circle cx="21" cy="9" r="1.6" fill="#ffd166" stroke="none"/>
+    </svg>
+    <span class="brand-txt">AIR INSTRUMENT</span>
+  </span>
+  <span class="sep"></span>
+  <span id="hudSound" class="chip">Guitar</span>
+  <span id="hudScale" class="chip sargam">Sa · Bilawal</span>
+  <span id="hudMode" class="chip">Strings</span>
+  <span id="hudLock" class="chip unlocked">0 strings</span>
+  <span id="beatDot" title="Metronome beat"></span>
+  <span id="hudFps" class="chip fps">0 fps</span>
+</div>
+
+<div id="screenLockPill" class="pill" role="status">
+  <span>🔒 Screen locked · No new strings</span>
+  <button type="button" id="btnScreenUnlock">Unlock</button>
+</div>
 <div id="rec" class="pill"><span class="dot"></span><span id="recTime">00:00</span></div>
+
+<!-- Tier 2A: Strings Quick Bar (above canvas area, never covers strings) -->
+<div id="stringsBar" class="mode-bar glass" aria-label="Scale and quick play controls">
+  <button type="button" class="primary" id="btnLoadScale" title="Spawn every note of the current scale as locked strings (J)">+ Full Scale</button>
+  <button type="button" id="btnScaleOct" title="1 or 2 octaves of scale strings">1 Oct</button>
+  <button type="button" id="btnAaroh" title="Play ascending & descending scale (Aaroh / Avroh)">Aaroh–Avroh</button>
+  <button type="button" id="btnStrum" title="Strum all strings (Y)">Strum</button>
+  <div class="mb-div"></div>
+  <select id="labelModeSel" aria-label="Note label format" title="Note naming style">
+    <option value="both">Sa · ABC</option>
+    <option value="swara">Sa Re Ga</option>
+    <option value="abc">C D E</option>
+  </select>
+  <div class="mb-div"></div>
+  <button type="button" id="btnTanpura" title="Toggle Tanpura drone (Sa – Pa)">Tanpura</button>
+  <button type="button" id="btnBeat" title="Toggle Metronome beat">Beat</button>
+  <button type="button" id="btnLoop" title="Record & loop a melody">● Loop</button>
+</div>
+
+<!-- Tier 2B: Piano Quick Bar -->
+<div id="pianoBar" class="mode-bar glass" aria-label="Piano controls">
+  <span class="mb-label" id="pianoRangeLbl">C3–C5</span>
+  <div class="mb-div"></div>
+  <button type="button" id="btnOctDown" title="Octave down ([)">− Oct</button>
+  <button type="button" id="btnOctUp" title="Octave up (])">+ Oct</button>
+  <button type="button" id="btnOctSpan" title="Number of visible octaves (O)">2 Oct</button>
+  <div class="mb-div"></div>
+  <select id="pianoHandSel" aria-label="Hand trigger mode" title="How webcam hands press piano keys">
+    <option value="pinch">Hand: Pinch</option>
+    <option value="tap">Hand: Tap</option>
+    <option value="hover">Hand: Index</option>
+    <option value="multi">Hand: All 5</option>
+  </select>
+  <div class="mb-div"></div>
+  <button type="button" id="btnSustain" title="Hold / sustain notes (E)">Sustain</button>
+  <button type="button" id="btnKbPlay" title="Play all 12 notes with computer keyboard">KB Keys</button>
+  <button type="button" id="btnKeyHints" title="Show keyboard letters & scale dots">Guides</button>
+  <button type="button" id="btnPianoTanpura" title="Toggle Tanpura drone (Sa – Pa)">Tanpura</button>
+</div>
+
 <div id="hint" class="pill" role="status"></div>
 <div id="toast" class="pill"></div>
 <div id="count"></div>
 
-<div id="bar">
-  <button class="rec" data-act="record">Record</button>
-  <button data-act="layout">Layout</button>
-  <button data-act="sound">Sound</button>
-  <button data-act="scale">Scale</button>
-  <button data-act="title">Title</button>
-  <button data-act="undo">Undo</button>
-  <button data-act="snap">Clear</button>
-  <select id="cam" aria-label="Camera" style="display:none"></select>
-  <button data-act="help">Help</button>
+<!-- Studio Drawer -->
+<aside id="stringsPanel" class="glass" aria-label="Studio Drawer">
+  <div class="sp-grab" aria-hidden="true"></div>
+  <div class="sp-head">
+    <span class="sp-title">STUDIO &amp; STRINGS <span id="spCount" class="sp-count">0</span></span>
+    <button class="sp-close" id="spClose" title="Close (D)">×</button>
+  </div>
+  <div class="sp-scroll">
+    <div class="sp-sec">
+      <div class="sp-label"><span>Scale &amp; Sargam Builder</span><span id="spScaleMeta">8 notes</span></div>
+      <div class="sp-row">
+        <button type="button" id="spLoadScale" class="sp-btn primary">+ Load Full Scale</button>
+        <button type="button" id="spAaroh" class="sp-btn">Aaroh–Avroh</button>
+      </div>
+      <div class="sp-row">
+        <button type="button" id="spScale1" class="sp-btn active">1 Octave</button>
+        <button type="button" id="spScale2" class="sp-btn">2 Octaves</button>
+        <button type="button" id="spStrum" class="sp-btn">Strum</button>
+      </div>
+    </div>
+
+    <div class="sp-sec">
+      <div class="sp-label"><span>11 Instruments</span></div>
+      <div class="inst-grid" id="instGrid">
+        <button data-inst="0">Guitar</button>
+        <button data-inst="1">Harp</button>
+        <button data-inst="2">Electric</button>
+        <button data-inst="3">Glass</button>
+        <button data-inst="4">Piano</button>
+        <button data-inst="5">Flute</button>
+        <button data-inst="6">Violin</button>
+        <button data-inst="7">Marimba</button>
+        <button data-inst="8">Pad</button>
+        <button data-inst="9">Sitar</button>
+        <button data-inst="10">Bansuri</button>
+      </div>
+    </div>
+
+    <div class="sp-sec">
+      <div class="sp-label"><span>String Lock</span></div>
+      <label class="switch-label" for="autoLockToggle">
+        <span>Auto-lock on release<small>Freeze pitch &amp; position when you let go</small></span>
+        <button type="button" id="autoLockToggle" class="toggle" role="switch" aria-checked="true"></button>
+      </label>
+      <div class="sp-row">
+        <button type="button" id="spLockAll" class="sp-btn">Lock all</button>
+        <button type="button" id="spUnlockAll" class="sp-btn">Unlock all</button>
+      </div>
+    </div>
+
+    <div class="sp-sec">
+      <div class="sp-label"><span>Chords &amp; 12 Notes</span></div>
+      <div class="chords" id="chordBtns">
+        <button data-chord="Em">Em</button>
+        <button data-chord="Am">Am</button>
+        <button data-chord="C">C</button>
+        <button data-chord="G">G</button>
+        <button data-chord="Dm">Dm</button>
+        <button data-chord="Oct12" title="All 12 chromatic notes">12</button>
+      </div>
+    </div>
+
+    <div class="sp-sec">
+      <div class="sp-label"><span>Tanpura · Beat · Looper</span></div>
+      <div class="sp-row">
+        <button type="button" id="spTanpura" class="sp-btn">Tanpura</button>
+        <button type="button" id="spBeat" class="sp-btn">Beat</button>
+        <button type="button" id="spLoop" class="sp-btn">● Loop</button>
+        <button type="button" id="spLoopClear" class="sp-btn" title="Clear recorded loop">Clear</button>
+      </div>
+      <div class="slider-row"><span>Tempo</span><input id="bpmSlider" type="range" min="50" max="180" value="96"><output id="bpmOut">96 bpm</output></div>
+      <div class="slider-row"><span>Drone</span><input id="droneSlider" type="range" min="0" max="100" value="35"><output id="droneOut">35%</output></div>
+      <div class="slider-row"><span>Volume</span><input id="volSlider" type="range" min="0" max="100" value="95"><output id="volOut">95%</output></div>
+      <div class="slider-row"><span>Reverb</span><input id="revSlider" type="range" min="0" max="100" value="36"><output id="revOut">36%</output></div>
+    </div>
+
+    <div class="sp-sec">
+      <div class="sp-label"><span>Active Strings</span></div>
+      <div id="spList" class="sp-list">
+        <div class="sp-empty">Click <b>+ Full Scale</b> above to load every note of your scale — or pinch with both hands.</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- Tier 3: Bottom Studio Dock -->
+<div id="barWrap">
+  <div id="bar" class="glass">
+    <div class="grp">
+      <button class="rec" data-act="record" id="btnRec" title="Record video (Space / R)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>
+        <span class="lbl-sm">Rec</span>
+      </button>
+      <button data-act="layout" id="btnLayout" title="Layout (V)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/></svg>
+        <span id="lblLayout">16:9</span>
+      </button>
+      <button data-act="title" id="btnTitle" title="Reel title (T)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M12 6v12M8 18h8"/></svg>
+      </button>
+    </div>
+    <div class="div"></div>
+    <div class="grp">
+      <select id="soundSel" aria-label="Instrument" title="Instrument (S)">
+        <option value="0">Guitar</option>
+        <option value="1">Harp</option>
+        <option value="2">Electric</option>
+        <option value="3">Glass</option>
+        <option value="4">Piano</option>
+        <option value="5">Flute</option>
+        <option value="6">Violin</option>
+        <option value="7">Marimba</option>
+        <option value="8">Synth Pad</option>
+        <option value="9">Sitar</option>
+        <option value="10">Bansuri</option>
+      </select>
+      <select id="scaleSel" aria-label="Scale or Raga" title="Scale / Raga (K)">
+        <option value="0">Bilawal (Sa Re Ga Ma)</option>
+        <option value="1">Yaman (Kalyan)</option>
+        <option value="2">Bhairavi</option>
+        <option value="3">Kafi</option>
+        <option value="4">Bhairav</option>
+        <option value="5">Bhupali (Pent)</option>
+        <option value="6">Minor (Natural)</option>
+        <option value="7">Minor Pent</option>
+        <option value="8">Major</option>
+        <option value="9">Hirajoshi</option>
+        <option value="10">Minor Blues</option>
+        <option value="11">Chromatic (12)</option>
+      </select>
+      <select id="rootSel" aria-label="Root / Sa" title="Root note (Sa)">
+        <option value="0">Sa: C</option>
+        <option value="1">Sa: C♯</option>
+        <option value="2">Sa: D</option>
+        <option value="3">Sa: E♭</option>
+        <option value="4">Sa: E</option>
+        <option value="5">Sa: F</option>
+        <option value="6">Sa: F♯</option>
+        <option value="7">Sa: G</option>
+        <option value="8">Sa: A♭</option>
+        <option value="9">Sa: A</option>
+        <option value="10">Sa: B♭</option>
+        <option value="11">Sa: B</option>
+      </select>
+      <button data-act="mode" id="btnMode" title="Switch Strings / 12-Note Piano (G)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v14M12 5v14M17 5v14M5.5 5v8M10.5 5v8M15.5 5v8"/></svg>
+        <span id="lblMode" class="lbl-sm">Piano</span>
+      </button>
+    </div>
+    <div class="div"></div>
+    <div class="grp">
+      <button data-act="strings" id="btnStrings" title="Open Studio & Strings drawer (D)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span class="lbl-sm">Studio</span>
+        <span class="badge" id="strBadge">0</span>
+      </button>
+      <button data-act="screenLock" id="btnScreenLock" title="Screen lock: block new strings & edits (Q)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8.5a2 2 0 1 1 4 0V10"/><path d="M8 21h8"/></svg>
+        <span id="lblScreenLock" class="lbl-sm">Stage</span>
+      </button>
+      <button data-act="lockAll" id="btnLockAll" title="Lock / unlock all strings (X)">
+        <svg id="lockAllIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span id="lblLockAll" class="lbl-sm">Lock</span>
+      </button>
+      <button data-act="undo" title="Undo last unlocked string (Z)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+      </button>
+      <button data-act="snap" title="Clear unlocked strings (C)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+      </button>
+    </div>
+    <div class="div"></div>
+    <div class="grp">
+      <button data-act="hands" title="Hand skeleton style (H)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8l-1.5-1.5a2 2 0 0 0-2.8 2.8L7 21h9a4 4 0 0 0 4-4v-6a2 2 0 0 0-4 0"/></svg>
+      </button>
+      <button data-act="dim" title="Background dim (B)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <button data-act="notes" id="btnNotes" title="Note & Swara labels (N)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </button>
+      <button data-act="panel" id="btnPanel" title="Live tracking panel (L)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4M7 13h10M7 17h6"/></svg>
+      </button>
+      <button data-act="mirror" id="btnMirror" title="Mirror camera (M)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
+      </button>
+      <button data-act="full" title="Fullscreen (F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+      <select id="cam" aria-label="Camera" style="display:none" title="Camera (P)"></select>
+      <button data-act="help" id="btnHelp" title="Shortcuts & guide (?)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></svg>
+      </button>
+    </div>
+  </div>
 </div>
 
-<div id="titleBox"><div>
-  <label for="titleText">Reel title. Shift + Return adds a line, up to three.</label>
+<div id="titleBox"><div class="card">
+  <label for="titleText">Reel title — <b>Enter</b> saves, <b>Shift + Enter</b> adds a line (up to 3).</label>
   <textarea id="titleText" rows="3" maxlength="90"></textarea>
-  <button id="titleOk">Save title</button>
+  <div class="btns">
+    <button id="titleCancel" type="button">Cancel</button>
+    <button id="titleOk" type="button">Save title</button>
+  </div>
 </div></div>
 
-<div id="help" class="pill">
-  <h3>GESTURES</h3>
+<div id="help" class="glass">
+  <h3>EASY PLAY</h3>
   <table>
-    <tr><td>Pinch both</td><td>A string appears between your hands</td></tr>
-    <tr><td>Pull apart</td><td>Longer string, lower note</td></tr>
-    <tr><td>Open fingers</td><td>That end stays pinned in the air</td></tr>
-    <tr><td>Flick</td><td>A fingertip through a string plays it, even while you hold it</td></tr>
-    <tr><td>Pinch an end</td><td>Move it to change the note</td></tr>
-    <tr><td>Two fists</td><td>Hold for ½ s to clear every string</td></tr>
+    <tr><td><kbd>J</kbd> / <b>+ Full Scale</b></td><td>Load <b>every note</b> of your active scale (e.g. Sa Re Ga Ma Pa Dha Ni Ṡa)</td></tr>
+    <tr><td><kbd>1</kbd> – <kbd>0</kbd></td><td>Play each string directly with number keys</td></tr>
+    <tr><td><kbd>Y</kbd> / <b>Strum</b></td><td>Sweep smoothly across all strings</td></tr>
+    <tr><td><b>Aaroh–Avroh</b></td><td>Hear ascending &amp; descending scale notes</td></tr>
+    <tr><td><b>Vibrato &amp; Hammer</b></td><td>Click/hold &amp; wiggle here and there on a string — or move/wiggle your finger on a ringing string!</td></tr>
+    <tr><td><b>Tanpura / Beat</b></td><td>Add a live Sa–Pa drone &amp; tempo pulse</td></tr>
+    <tr><td><b>● Loop</b></td><td>Record &amp; loop melodies to layer instruments</td></tr>
   </table>
-  <h3 style="margin-top:12px">KEYS</h3>
+  <h3>12-NOTE PIANO MODE</h3>
   <table>
-    <tr><td><kbd>Space</kbd></td><td>Record (3-2-1, saves to Downloads)</td></tr>
-    <tr><td><kbd>V</kbd></td><td>Layout: 16:9, 9:16, stacked, Reel</td></tr>
-    <tr><td><kbd>T</kbd></td><td>Edit the Reel title</td></tr>
-    <tr><td><kbd>S</kbd></td><td>Sound: Guitar / Harp / Electric / Glass</td></tr>
-    <tr><td><kbd>K</kbd></td><td>Scale (all notes stay in key)</td></tr>
-    <tr><td><kbd>H</kbd></td><td>Hand skeleton style</td></tr>
-    <tr><td><kbd>B</kbd></td><td>Background dimming</td></tr>
-    <tr><td><kbd>N</kbd> / <kbd>L</kbd></td><td>Note names / tracking panel</td></tr>
-    <tr><td><kbd>Z</kbd> / <kbd>C</kbd></td><td>Undo last string / clear all</td></tr>
-    <tr><td><kbd>P</kbd></td><td>Next camera</td></tr>
-    <tr><td><kbd>M</kbd> <kbd>F</kbd> <kbd>U</kbd></td><td>Mirror · fullscreen · hide overlays</td></tr>
+    <tr><td><kbd>G</kbd></td><td>Switch Strings / full 12-note Piano keyboard</td></tr>
+    <tr><td>Hand Mode</td><td><b>Pinch</b> (default: aim &amp; pinch 1 key) · <b>Tap</b> · <b>Index</b> · <b>All 5</b></td></tr>
+    <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Shift octave down / up (C1 – C7)</td></tr>
+    <tr><td><kbd>O</kbd> / <kbd>E</kbd></td><td>1 / 2 / 3 octaves · Sustain pedal</td></tr>
+    <tr><td><kbd>Z–M</kbd> / <kbd>Q–I</kbd></td><td>Play all 12 notes/octave via computer keyboard</td></tr>
   </table>
+  <h3>LOCKS &amp; EDITING</h3>
+  <table>
+    <tr><td><kbd>Q</kbd></td><td><b>Screen lock</b> — blocks new strings &amp; edits (play stays on)</td></tr>
+    <tr><td><kbd>A</kbd> / <kbd>X</kbd></td><td>Auto-lock on release / Lock or unlock all</td></tr>
+    <tr><td>Click padlock</td><td>Lock / unlock one string directly on canvas</td></tr>
+    <tr><td><kbd>D</kbd></td><td>Open Studio drawer (11 instruments, chords, mixer)</td></tr>
+    <tr><td><kbd>S</kbd> / <kbd>K</kbd></td><td>Cycle instrument / Cycle scale &amp; raga</td></tr>
+    <tr><td><kbd>Space</kbd> / <kbd>R</kbd></td><td>Record MP4 / WebM video</td></tr>
+    <tr><td><kbd>Z</kbd> / <kbd>C</kbd></td><td>Undo / Clear unlocked strings (or two fists)</td></tr>
+    <tr><td><kbd>V</kbd> <kbd>H</kbd> <kbd>B</kbd> <kbd>N</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>F</kbd> <kbd>U</kbd></td><td>Layout · Hands · Dim · Labels · Panel · Mirror · Full · Hide UI</td></tr>
+  </table>
+  <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);text-align:center;font-size:11px;color:rgba(246,247,255,.46);">© 2026 Aman Mishra · Air Instrument</div>
 </div>
 
 <div id="start">
-  <h1>Air Guitar</h1>
-  <svg viewBox="0 0 520 60" aria-hidden="true"><path d="M20 42 500 18" stroke="#ff7be8" stroke-opacity=".35" stroke-width="12" stroke-linecap="round"/><path d="M20 42 500 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M19 32l2 20M499 8l2 20" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
-  <p>Pinch with both hands and pull a string out of thin air. Flick it with a fingertip to play.</p>
-  <div class="row"><button id="go">Start camera</button><a href="?sim">Watch a demo</a></div>
+  <div class="eyebrow">● Local Webcam Studio · 100% Private</div>
+  <h1>Air Instrument</h1>
+  <svg class="hero-wave" viewBox="0 0 560 72" aria-hidden="true">
+    <defs>
+      <linearGradient id="strGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#ff7be8"/>
+        <stop offset="50%" stop-color="#7be8ff"/>
+        <stop offset="100%" stop-color="#ffd166"/>
+      </linearGradient>
+    </defs>
+    <path class="glow" d="M22 48 Q 160 12 280 34 T 538 22" fill="none" stroke="url(#strGrad)" stroke-opacity=".35" stroke-width="14" stroke-linecap="round"/>
+    <path d="M22 48 Q 160 12 280 34 T 538 22" fill="none" stroke="url(#strGrad)" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="22" cy="48" r="5" fill="#fff"/>
+    <circle cx="280" cy="34" r="4.5" fill="#7be8ff"/>
+    <rect x="527" y="13" width="22" height="18" rx="4" fill="#ffd166"/>
+    <path d="M532 13v-3a6 6 0 0 1 12 0v3" fill="none" stroke="#ffd166" stroke-width="2.6" stroke-linecap="round"/>
+  </svg>
+  <p class="lead">Play glowing strings with every note of your scale — including full <b>Sa Re Ga Ma</b> ragas — or switch to a 12-note multi-octave Piano. Perform with 11 synthesized instruments using your hands, mouse, or keyboard.</p>
+  <div class="features">
+    <span class="feat pink">🎵 Sa Re Ga Ma · 12 Scales</span>
+    <span class="feat">✨ Full-Scale Strings</span>
+    <span class="feat">🎹 12-Note Glass Piano</span>
+    <span class="feat">🪕 Sitar · Bansuri · Flute · 11 Voices</span>
+    <span class="feat gold">🔒 Stage &amp; String Lock</span>
+    <span class="feat">🔁 Tanpura · Beat · Looper</span>
+  </div>
+  <div class="row">
+    <button id="go">Start camera</button>
+    <button id="goSargam" type="button">Quick play: Sa Re Ga Ma</button>
+    <a class="demo-btn" href="?sim">Try demo</a>
+  </div>
+  <div class="steps">
+    <div class="step"><b>1</b> Click <b>+ Full Scale</b> (or pinch both hands)</div>
+    <div class="step"><b>2</b> Flick fingertips, drag mouse, or press <b>1–8</b></div>
+    <div class="step"><b>3</b> Lock stage (<b>Q</b>) &amp; jam with Tanpura or Loop</div>
+  </div>
   <div id="status"></div>
-  <div class="tip">Works best in Chrome, with your sound on and light on your hands</div>
+  <div class="tip">100% local &amp; private · Works best in Chrome with sound on and good lighting</div>
+  <div class="tip" style="margin-top:8px;color:rgba(246,247,255,.52);font-weight:600;letter-spacing:.03em;">© 2026 Aman Mishra · Air Instrument</div>
 </div>
 
 <script type="module" src="app.js"></script>

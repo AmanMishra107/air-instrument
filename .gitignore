@@ -9,3 +9,4 @@ edit/
 __pycache__/
 *.pyc
 *.part
+.vercel
